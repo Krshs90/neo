@@ -42,8 +42,12 @@ for (const [label, width, height] of [['wide', 1440, 900], ['phone', 390, 844]])
         await shoot(page, `grid-${label}`, {configsAt: await top(), links: await links.count(), visible: await seen()});
 
         if (await fold.count()) {
+            const place  = async () => fold.locator('summary').evaluate(node => {const box = node.getBoundingClientRect(), row = node.closest('.class-examples').getBoundingClientRect(); return [box.x - row.x, box.y - row.y].map(Math.round)}),
+                  height = async () => article.locator('.class-examples').evaluate(node => Math.round(node.getBoundingClientRect().height)),
+                  before = {height: await height(), summary: await place()};
+
             await fold.locator('summary').click();
-            await shoot(page, `grid-${label}-open`, {configsAt: await top(), visible: await seen()});
+            await shoot(page, `grid-${label}-open`, {before, configsAt: await top(), height: await height(), summary: await place(), visible: await seen()});
 
             await page.evaluate(() => {location.hash = '#/reference/Neo.scheduler.Container'});
             await expect(article.locator('h1')).toHaveText('Neo.scheduler.Container');
