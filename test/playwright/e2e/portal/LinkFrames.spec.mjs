@@ -63,3 +63,18 @@ for (const id of ['Neo.dialog.Base', 'Neo.grid.Row', 'Neo.component.Label']) {
         await shoot(page, id, {examples: await article.locator('.example-link').allInnerTexts()})
     })
 }
+
+test('the ui control of the split button example', async ({page}) => {
+    await page.goto('/examples/button/split/index.html');
+
+    const field  = page.locator('.neo-combobox', {has: page.locator('label', {hasText: /^ui$/})}),
+          button = page.locator('[class*="neo-split-button"], .neo-button-group, .neo-button').first(),
+          read   = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[class*="object Object"], [class*="-secondary"]')].flatMap(node => [...node.classList]).filter(cls => /object|secondary/i.test(cls)))]);
+
+    await button.waitFor();
+    const before = await read();
+    await field.locator('input').first().click();
+    await page.locator('.neo-list-item', {hasText: /^secondary$/}).first().click();
+    await page.waitForTimeout(500);
+    await shoot(page, 'split-ui', {before, after: await read()})
+});
