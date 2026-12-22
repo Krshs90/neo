@@ -68,15 +68,16 @@ for (const [label, width, height] of [['wide', 1280, 800], ['phone', 390, 844]])
 test('a dialog that was hidden and is shown again', async ({page}) => {
     await page.setViewportSize({height: 640, width: 1000});
     await page.goto('/examples/dialog/index.html');
-    await page.getByRole('button', {name: 'Edit selected contact'}).click();
 
-    const dialog = page.locator('.neo-dialog'),
-          worker = page.workers().find(candidate => candidate.url().includes('/worker/App.mjs'));
+    const dialog = page.locator('.neo-dialog');
 
-    await expect(dialog.locator(':focus')).toHaveCount(1);
+    // The example opens its dialog at the start, out of the button behind the mask
+    await expect(dialog.locator('input[name="name"]')).toBeFocused();
+    await page.waitForTimeout(800);
     await shoot(page, 'dialog-open');
 
-    const id = await dialog.getAttribute('id');
+    const id     = await dialog.getAttribute('id'),
+          worker = page.workers().find(candidate => candidate.url().includes('/worker/App.mjs'));
 
     await worker.evaluate(id => {Neo.getComponent(id).hide()}, id);
     await expect(dialog).toHaveCount(0);
