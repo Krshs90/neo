@@ -65,16 +65,25 @@ for (const id of ['Neo.dialog.Base', 'Neo.grid.Row', 'Neo.component.Label']) {
 }
 
 test('the ui control of the split button example', async ({page}) => {
+    page.setDefaultTimeout(15000);
     await page.goto('/examples/button/split/index.html');
 
-    const field  = page.locator('.neo-combobox', {has: page.locator('label', {hasText: /^ui$/})}),
-          button = page.locator('[class*="neo-split-button"], .neo-button-group, .neo-button').first(),
-          read   = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[class*="object Object"], [class*="-secondary"]')].flatMap(node => [...node.classList]).filter(cls => /object|secondary/i.test(cls)))]);
+    const field = page.locator('.neo-combobox').first(),
+          read  = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[class*="object"], [class*="-secondary"], [class*="-primary"]')].flatMap(node => [...node.classList]).filter(cls => /object|secondary|primary/i.test(cls)))]);
 
-    await button.waitFor();
+    await field.waitFor();
     const before = await read();
-    await field.locator('input').first().click();
-    await page.locator('.neo-list-item', {hasText: /^secondary$/}).first().click();
+    let step = 'open';
+
+    try {
+        await field.locator('.neo-field-trigger').last().click();
+        step = 'pick';
+        await page.locator('.neo-list-item', {hasText: 'primary'}).first().click();
+        step = 'done'
+    } catch (error) {
+        step += ' ' + error.message.split('\n')[0]
+    }
+
     await page.waitForTimeout(500);
-    await shoot(page, 'split-ui', {before, after: await read()})
+    await shoot(page, 'split-ui', {step, before, after: await read(), field: (await field.innerHTML()).slice(0, 600)})
 });
