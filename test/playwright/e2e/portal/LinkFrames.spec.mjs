@@ -41,6 +41,11 @@ for (const [label, width, height] of [['wide', 1440, 900], ['phone', 390, 844]])
 
         await shoot(page, `grid-${label}`, {configsAt: await top(), links: await links.count(), visible: await seen()});
 
+        if (width < 500) {
+            await links.first().evaluate(node => node.scrollIntoView({block: 'center'}));
+            await shoot(page, `grid-${label}-links`)
+        }
+
         if (await fold.count()) {
             const place  = async () => fold.locator('summary').evaluate(node => {const box = node.getBoundingClientRect(), row = node.closest('.class-examples').getBoundingClientRect(); return [box.x - row.x, box.y - row.y].map(Math.round)}),
                   height = async () => article.locator('.class-examples').evaluate(node => Math.round(node.getBoundingClientRect().height)),
@@ -56,7 +61,7 @@ for (const [label, width, height] of [['wide', 1440, 900], ['phone', 390, 844]])
     })
 }
 
-for (const id of ['Neo.dialog.Base', 'Neo.grid.Row', 'Neo.component.Label']) {
+for (const id of ['Neo.dialog.Base', 'Neo.grid.Row', 'Neo.component.Label', 'Neo.tab.header.Button']) {
     test(`the first screen of ${id}`, async ({page}) => {
         const article = await openClass(page, id);
 
