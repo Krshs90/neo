@@ -42,8 +42,12 @@ for (const [label, width, height] of [['wide', 1440, 900], ['phone', 390, 844]])
         await shoot(page, `grid-${label}`, {configsAt: await top(), links: await links.count(), visible: await seen()});
 
         if (await fold.count()) {
+            const place  = async () => fold.locator('summary').evaluate(node => {const box = node.getBoundingClientRect(), row = node.closest('.class-examples').getBoundingClientRect(); return [box.x - row.x, box.y - row.y].map(Math.round)}),
+                  height = async () => article.locator('.class-examples').evaluate(node => Math.round(node.getBoundingClientRect().height)),
+                  before = {height: await height(), summary: await place()};
+
             await fold.locator('summary').click();
-            await shoot(page, `grid-${label}-open`, {configsAt: await top(), visible: await seen()});
+            await shoot(page, `grid-${label}-open`, {before, configsAt: await top(), height: await height(), summary: await place(), visible: await seen()});
 
             await page.evaluate(() => {location.hash = '#/reference/Neo.scheduler.Container'});
             await expect(article.locator('h1')).toHaveText('Neo.scheduler.Container');
@@ -59,3 +63,18 @@ for (const id of ['Neo.dialog.Base', 'Neo.grid.Row', 'Neo.component.Label']) {
         await shoot(page, id, {examples: await article.locator('.example-link').allInnerTexts()})
     })
 }
+
+test('the ui control of the split button example', async ({page}) => {
+    await page.goto('/examples/button/split/index.html');
+
+    const field  = page.locator('.neo-combobox', {has: page.locator('label', {hasText: /^ui$/})}),
+          button = page.locator('[class*="neo-split-button"], .neo-button-group, .neo-button').first(),
+          read   = () => page.evaluate(() => [...new Set([...document.querySelectorAll('[class*="object Object"], [class*="-secondary"]')].flatMap(node => [...node.classList]).filter(cls => /object|secondary/i.test(cls)))]);
+
+    await button.waitFor();
+    const before = await read();
+    await field.locator('input').first().click();
+    await page.locator('.neo-list-item', {hasText: /^secondary$/}).first().click();
+    await page.waitForTimeout(500);
+    await shoot(page, 'split-ui', {before, after: await read()})
+});
